@@ -1,79 +1,79 @@
-# 🧠 BrainAI — The AI Brain for Your Codebase
+# 🧠 BrainAI — Bộ Não AI Cho Codebase Của Bạn
 
-**BrainAI** is a fast, lightweight developer utility that maps out your codebase into structured, highly-dense summary files (`brain.md` and `brain.json`) located in a `.brain/` directory at the project root.
+**BrainAI** là một tiện ích cực nhanh, gọn nhẹ dành cho nhà phát triển để lập bản đồ codebase thành các file tóm tắt có cấu trúc, mật độ thông tin cao (`brain.md` và `brain.json`) nằm trong thư mục `.brain/` ở thư mục gốc của dự án.
 
-These files serve as the "brain" of your project. Instead of an AI coding assistant (like Cursor, Windsurf, Copilot, or Claude) having to recursively scan your directories and read all files—which wastes precious context window tokens and causes significant delays—you can simply feed `.brain/brain.md` to the AI at the start of your session. The AI will instantly understand your project structure, frameworks, dependencies, and modules.
-
----
-
-## ✨ Features
-
-- **🚀 Smart File Discovery**: Traverses your directories recursively, automatically ignoring files specified in `.brainignore` or `.gitignore` (as well as default build, package, and environment folders).
-- **🔍 Regex-Based Code Analyzer**: Extracts module-level JSDoc/docstring description headers, import/export declarations, function signatures, classes, methods, and line counts without requiring heavy AST parsers. Supports JavaScript, TypeScript, JSX, TSX, Python, Java, Go, Rust, C#, PHP, and Ruby.
-- **📦 Dependency & Framework Parser**: Reads package manifests (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`, etc.) to detect name, version, and dependencies, and maps them to a flat dependencies block.
-- **🏗️ Architectural Heuristics**: Automatically infers the project type (Backend, Frontend, Library, CLI, Mobile) and dominant architectural pattern (MVC, Component-Based, Clean Architecture, Layered, etc.).
-- **🔗 Import/Dependency Graph**: Builds a map of internal dependencies to visualize import relationships between modules.
-- **⚡ Incremental Updates**: Scans are incredibly fast. Subsequent updates compare file modification times against a `.snapshot.json` and only re-analyze changed files.
-- **👀 Watch Mode**: Monitor file changes continuously and automatically rebuild the `.brain/` documents in the background.
+Các file này đóng vai trò là "bộ não" của dự án của bạn. Thay vì các trợ lý viết code AI (như Cursor, Windsurf, Copilot hoặc Claude) phải quét đệ quy qua các thư mục và đọc tất cả các file—gây lãng phí token cửa sổ ngữ cảnh (context window) quý giá và tạo ra độ trễ lớn—bạn chỉ cần cung cấp `.brain/brain.md` cho AI khi bắt đầu phiên làm việc. AI sẽ lập tức hiểu cấu trúc dự án, các framework, các dependency và các module của bạn.
 
 ---
 
-## 🛠️ Installation & Setup
+## ✨ Tính Năng
 
-1. **Clone or Download the Project**:
+- **🚀 Khám phá File Thông minh**: Duyệt qua các thư mục của bạn một cách đệ quy, tự động bỏ qua các file được chỉ định trong `.brainignore` hoặc `.gitignore` (cũng như các thư mục mặc định của build, package và môi trường).
+- **🔍 Bộ Phân tích Code bằng Regex**: Trích xuất mô tả tiêu đề JSDoc/docstring cấp module, khai báo import/export, chữ ký hàm, class, phương thức và số dòng code mà không cần các bộ phân tích cú pháp AST nặng nề. Hỗ trợ JavaScript, TypeScript, JSX, TSX, Python, Java, Go, Rust, C#, PHP và Ruby.
+- **📦 Bộ Phân tích Dependency & Framework**: Đọc các file cấu hình package (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`, v.v.) để phát hiện tên, phiên bản và các dependency, sau đó ánh xạ chúng thành một khối dependencies phẳng.
+- **🏗️ Heuristics Kiến trúc**: Tự động suy luận loại dự án (Backend, Frontend, Thư viện, CLI, Mobile) và mô hình kiến trúc chủ đạo (MVC, Component-Based, Clean Architecture, Layered, v.v.).
+- **🔗 Đồ thị Import/Dependency**: Xây dựng bản đồ các dependency nội bộ để trực quan hóa mối quan hệ import giữa các module.
+- **⚡ Cập nhật Incremental**: Tốc độ quét cực nhanh. Các bản cập nhật tiếp theo sẽ so sánh thời gian sửa đổi file với `.snapshot.json` và chỉ phân tích lại những file đã thay đổi.
+- **👀 Chế độ Watch**: Theo dõi các thay đổi file liên tục và tự động xây dựng lại các tài liệu trong `.brain/` ở chế độ nền.
+
+---
+
+## 🛠️ Cài đặt & Thiết lập
+
+1. **Clone hoặc Tải dự án**:
    ```bash
    cd BrainAI
    npm install
    ```
 
-2. **Run Tests to Verify Setup**:
+2. **Chạy Test để Xác minh Thiết lập**:
    ```bash
    npm test
    ```
 
-3. **Link CLI Globally (Optional)**:
+3. **Link CLI Toàn cục (Tùy chọn)**:
    ```bash
    npm link
    ```
-   *This makes the `brainai` command available anywhere on your system.*
+   *Thao tác này giúp lệnh `brainai` có thể sử dụng ở bất kỳ đâu trên hệ thống của bạn.*
 
 ---
 
-## 💻 CLI Usage
+## 💻 Cách dùng CLI
 
-Once installed, use the CLI to manage your project's brain files:
+Sau khi cài đặt, hãy sử dụng CLI để quản lý các file bộ não của dự án:
 
-### 1. Perform a Full Scan
-Scan the current directory and generate `.brain/brain.md` and `.brain/brain.json`:
+### 1. Thực hiện Quét Toàn bộ (Full Scan)
+Quét thư mục hiện tại và tạo các file `.brain/brain.md` và `.brain/brain.json`:
 ```bash
-# In the project root:
+# Trong thư mục gốc của dự án:
 node bin/brainai.js scan .
 ```
 
-Options:
-- `-o, --output <dir>`: Change output folder (default: `.brain`)
-- `-f, --format <formats>`: Output formats (comma-separated, default: `markdown,json`)
-- `-v, --verbose`: Enable detailed log output
+Tùy chọn:
+- `-o, --output <dir>`: Thay đổi thư mục đầu ra (mặc định: `.brain`)
+- `-f, --format <formats>`: Định dạng đầu ra (phân tách bằng dấu phẩy, mặc định: `markdown,json`)
+- `-v, --verbose`: Bật đầu ra nhật ký chi tiết
 
-### 2. Perform an Incremental Update
-Compare current files with the latest snapshot and update only the files that changed:
+### 2. Thực hiện Cập nhật Incremental
+So sánh các file hiện tại với snapshot mới nhất và chỉ cập nhật các file đã thay đổi:
 ```bash
 node bin/brainai.js update .
 ```
 
-### 3. Start Watch Mode
-Monitor the project for real-time changes and automatically update the brain files:
+### 3. Bắt đầu Chế độ Watch
+Theo dõi dự án để biết các thay đổi trong thời gian thực và tự động cập nhật các file bộ não:
 ```bash
 node bin/brainai.js watch .
 ```
 
 ---
 
-## ⚙️ Configuration
+## ⚙️ Cấu hình
 
-You can customize BrainAI's behavior by creating a `.brainai.config.json` file in your project root, or by adding a `"brainai"` key to your `package.json`.
+Bạn có thể tùy chỉnh hành vi của BrainAI bằng cách tạo file `.brainai.config.json` trong thư mục gốc của dự án, hoặc bằng cách thêm key `"brainai"` vào file `package.json` của bạn.
 
-### Example `.brainai.config.json`
+### Ví dụ `.brainai.config.json`
 ```json
 {
   "output": ".brain",
@@ -91,39 +91,39 @@ You can customize BrainAI's behavior by creating a `.brainai.config.json` file i
 }
 ```
 
-### `.brainignore` File
-To exclude specific directories or files from scans, create a `.brainignore` file in your project root. It supports standard Gitignore syntax:
+### File `.brainignore`
+Để loại trừ các thư mục hoặc file cụ thể khỏi các lần quét, hãy tạo file `.brainignore` trong thư mục gốc của dự án. Nó hỗ trợ cú pháp Gitignore tiêu chuẩn:
 ```ignore
-# Ignore documentation drafts
+# Bỏ qua các bản nháp tài liệu
 docs/drafts/
 
-# Ignore local database files
+# Bỏ qua các file cơ sở dữ liệu cục bộ
 *.db
 ```
 
 ---
 
-## 🔌 Integrating with AI Assistants
+## 🔌 Tích hợp với Trợ lý AI
 
 ### VS Code & Cursor / Windsurf
-1. When starting a conversation with Cursor or Windsurf, mention or drop `.brain/brain.md` into the chat window (e.g., using `@brain.md`).
-2. The AI will read the file and immediately possess a comprehensive overview of the code tree, exported classes, methods, and functions.
-3. You can reference specific modules by name, and the AI will know exactly where they are and how they interact.
+1. Khi bắt đầu cuộc trò chuyện với Cursor hoặc Windsurf, hãy nhắc đến hoặc kéo thả file `.brain/brain.md` vào cửa sổ chat (ví dụ: sử dụng `@brain.md`).
+2. AI sẽ đọc file và ngay lập tức có được cái nhìn tổng quan toàn diện về cây mã nguồn, các class được export, các phương thức và hàm.
+3. Bạn có thể tham chiếu các mô-đun cụ thể theo tên, và AI sẽ biết chính xác chúng ở đâu và tương tác như thế nào.
 
-### Copilot / ChatGPT / Custom Prompts
-Add a prompt like the following at the beginning of your chat session:
-> "I have loaded the `.brain/brain.md` file representing my codebase overview. Please refer to this file to understand the project structure, modules, imports, and exports. Do not make assumptions about directory layouts outside of what is documented in `brain.md`."
+### Copilot / ChatGPT / Prompt Tùy chỉnh
+Thêm một prompt tương tự như dưới đây vào đầu phiên chat của bạn:
+> "Tôi đã tải file `.brain/brain.md` đại diện cho phần tổng quan codebase của mình. Vui lòng tham khảo file này để hiểu cấu trúc dự án, các module, import và export. Không đưa ra giả định về bố cục thư mục ngoài những gì được ghi chép trong `brain.md`."
 
 ---
 
-## 🧪 Testing
+## 🧪 Kiểm thử
 
-BrainAI includes a built-in unit test suite verifying each module's correctness. Run the tests using:
+BrainAI bao gồm một bộ unit test tích hợp sẵn để xác minh tính chính xác của từng module. Chạy các bài kiểm thử bằng cách:
 ```bash
 npm test
 ```
 
-Expected output:
+Kết quả mong đợi:
 ```text
 🚀 Running BrainAI Unit Tests...
 
@@ -134,15 +134,15 @@ Expected output:
 ...
 ======================================
 🏁 Test Suite Completed!
-   Total Tests : 14
-   Passed      : 14
+   Total Tests : 16
+   Passed      : 16
    Failed      : 0
 ======================================
 ```
 
 ---
 
-## 🐛 Bug Report & Quality Analysis (v1.0.0)
+## 🐛 Báo cáo Lỗi & Phân tích Chất lượng (v1.0.0)
 
 > Kết quả kiểm thử tự động và phân tích mã nguồn thủ công — ngày 21/06/2026
 
@@ -189,20 +189,20 @@ Expected output:
 
 ---
 
-## 📊 So sánh Hiệu quả với AI Models
+## 📊 So sánh Hiệu quả với các Mô hình AI
 
 ### Output brain.md giúp AI hiểu dự án nhanh hơn bao nhiêu?
 
-> Bảng so sánh **trước** (AI tự scan) vs **sau** (AI dùng `brain.md`) khi cần hiểu codebase:
+> Bảng so sánh **trước** (AI tự quét) vs **sau** (AI dùng `brain.md`) khi cần hiểu codebase:
 
 | Chỉ số | Không có BrainAI | Có BrainAI | Cải thiện |
 |--------|-------------------|------------|-----------|
-| **Tokens đầu vào** | ~50,000–200,000 (đọc tất cả files) | ~3,000–8,000 (chỉ `brain.md`) | **↓ 90–96%** |
+| **Tokens đầu vào** | ~50,000–200,000 (đọc tất cả file) | ~3,000–8,000 (chỉ đọc `brain.md`) | **↓ 90–96%** |
 | **Thời gian hiểu codebase** | 30–120 giây (đọc từng file) | 2–5 giây (1 file tổng hợp) | **↓ 85–95%** |
-| **Số lần API calls** | 10–50 lần (mỗi file 1 call) | 1 lần duy nhất | **↓ 90–98%** |
-| **Độ chính xác tổng quan** | Trung bình (dễ bỏ sót files) | Cao (toàn bộ codebase) | **↑ Đáng kể** |
+| **Số lần gọi API** | 10–50 lần (mỗi file 1 call) | 1 lần duy nhất | **↓ 90–98%** |
+| **Độ chính xác tổng quan** | Trung bình (dễ bỏ sót file) | Cao (toàn bộ codebase) | **↑ Đáng kể** |
 
-### Tương thích với các AI Models
+### Tương thích với các Mô hình AI
 
 | AI Model | Context Window | Tokens `brain.md` chiếm | % Context sử dụng | Đánh giá |
 |----------|---------------|--------------------------|---------------------|----------|
@@ -217,7 +217,7 @@ Expected output:
 | **DeepSeek Coder V2** | 128K tokens | ~3,000–8,000 | 2–6% | ⭐⭐⭐⭐⭐ Tuyệt vời |
 | **Qwen 2.5 Coder** | 128K tokens | ~3,000–8,000 | 2–6% | ⭐⭐⭐⭐⭐ Tuyệt vời |
 
-### Chi phí Token trước vs sau BrainAI
+### Chi Chi phí Token trước vs sau BrainAI
 
 > Ước tính chi phí cho 1 lần "hiểu codebase" trung bình (dự án ~50 files, ~10K LOC):
 
@@ -246,7 +246,7 @@ Expected output:
 | 3 | **8 hệ thống dependency** | npm, pip, Go modules, Cargo, Maven, NuGet, Composer, Bundler |
 | 4 | **21 framework detection** | React, Next.js, Vue, Nuxt, Angular, Svelte, Express, Fastify, NestJS, Django, Flask, FastAPI, Spring Boot, .NET, Gin, Echo, Actix, Rocket, Tokio, Electron, ASP.NET |
 | 5 | **10 kiến trúc nhận dạng** | MVC, MVVM, Clean Architecture, Hexagonal, Microservices, Layered, Component-Based, Feature-Based, Serverless, Monorepo |
-| 6 | **Scan cực nhanh** | Full scan ~88ms cho dự án 21 files / 3,865 LOC |
+| 6 | **Scan cực nhanh** | Full scan ~58ms cho dự án 21 files / 4,066 LOC |
 | 7 | **Output đa dạng** | Markdown (cho AI & human) + JSON (cho tooling & automation) |
 | 8 | **Cross-platform** | Path normalization tốt (Windows backslash → forward slash) |
 | 9 | **Smart Ignore** | Hỗ trợ `.brainignore` + `.gitignore` + built-in defaults |
@@ -267,7 +267,7 @@ Expected output:
 
 ## 🗂️ Ngôn ngữ & Framework được hỗ trợ
 
-### Source Code Analysis
+### Phân tích Mã Nguồn
 | Ngôn ngữ | Extensions | Import | Export | Functions | Classes |
 |----------|------------|--------|--------|-----------|---------|
 | JavaScript | `.js`, `.mjs`, `.cjs` | ✅ | ✅ | ✅ | ✅ |
@@ -281,7 +281,7 @@ Expected output:
 | PHP | `.php` | ✅ | ✅ | ✅ | ✅ |
 | Ruby | `.rb` | ✅ | ✅ | ✅ | ✅ |
 
-### Dependency Manifest Parsing
+### Phân tích file cấu hình Dependency
 | Hệ thống | File(s) | Name | Version | Deps | Dev Deps |
 |----------|---------|------|---------|------|----------|
 | npm | `package.json` | ✅ | ✅ | ✅ | ✅ |
@@ -295,63 +295,64 @@ Expected output:
 
 ---
 
-## 🏗️ Kiến trúc dự án
+## 🏗️ Cấu trúc thư mục dự án
 
 ```
 BrainAI/
 ├── bin/
-│   └── brainai.js          # CLI entry point
+│   └── brainai.js          # Điểm chạy chính của CLI
 ├── src/
-│   ├── cli.js              # CLI command definitions (Commander.js)
-│   ├── index.js            # Public API entry point
+│   ├── cli.js              # Định nghĩa các lệnh CLI (Commander.js)
+│   ├── index.js            # Điểm truy cập API công khai
 │   ├── scanner/
-│   │   ├── index.js        # Scanner orchestrator
-│   │   ├── fileDiscovery.js # Recursive file walker
-│   │   ├── codeAnalyzer.js # Regex-based static analysis
-│   │   └── depParser.js    # Dependency manifest parser
+│   │   ├── index.js        # Điều phối bộ quét (Scanner)
+│   │   ├── fileDiscovery.js # Trình duyệt file đệ quy
+│   │   ├── codeAnalyzer.js # Phân tích tĩnh dựa trên Regex
+│   │   └── depParser.js    # Phân tích cú pháp dependency manifest
 │   ├── generator/
-│   │   ├── index.js        # Generator orchestrator
-│   │   ├── markdownGen.js  # brain.md generator
-│   │   └── jsonGen.js      # brain.json generator
+│   │   ├── index.js        # Điều phối bộ tạo file (Generator)
+│   │   ├── markdownGen.js  # Bộ tạo file brain.md
+│   │   └── jsonGen.js      # Bộ tạo file brain.json
 │   ├── updater/
-│   │   ├── index.js        # Update orchestrator
-│   │   ├── diffDetector.js # Snapshot-based change detection
-│   │   └── watcher.js      # chokidar file watcher
+│   │   ├── index.js        # Điều phối cập nhật (Update)
+│   │   ├── diffDetector.js # Phát hiện thay đổi dựa trên Snapshot
+│   │   └── watcher.js      # Trình theo dõi file chokidar
 │   └── utils/
-│       ├── config.js       # Configuration loader
-│       ├── languages.js    # Language detection & classification
-│       └── patterns.js     # Framework & architecture detection
+│       ├── config.js       # Bộ tải cấu hình
+│       ├── languages.js    # Phát hiện & phân loại ngôn ngữ
+│       └── patterns.js     # Phát hiện Framework & kiến trúc
 ├── test/
-│   └── test-all.js         # Unit test suite (14 tests)
-├── .brain/                 # Generated output (gitignored)
-│   ├── brain.md            # AI-readable codebase summary
-│   ├── brain.json          # Machine-readable codebase data
-│   └── .snapshot.json      # File state for incremental updates
-├── .brainignore            # Custom ignore patterns
+│   └── test-all.js         # Bộ unit test suite (16 tests)
+├── .brain/                 # Thư mục đầu ra được tạo (gitignored)
+│   ├── brain.md            # Tài liệu tổng quan dự án dành cho AI
+│   ├── brain.json          # Dữ liệu có cấu trúc dành cho máy đọc
+│   ├── .snapshot.json      # Snapshot trạng thái file cho incremental update
+│   └── .raw_scan.json      # Dữ liệu quét thô không tuần tự hóa để khôi phục nhanh
+├── .brainignore            # Các mẫu bỏ qua tùy chỉnh
 ├── package.json
 └── README.md
 ```
 
 ---
 
-## 📋 Technical Details
+## 📋 Chi tiết Kỹ thuật
 
-| Attribute | Value |
+| Thuộc tính | Giá trị |
 |-----------|-------|
 | **Runtime** | Node.js >= 16.0.0 |
-| **Language** | JavaScript (CommonJS) |
-| **Lines of Code** | ~3,865 |
+| **Ngôn ngữ** | JavaScript (CommonJS) |
+| **Số dòng code** | ~4,066 |
 | **Dependencies** | 5 production, 0 development |
-| **Test Framework** | Built-in (assert module) |
-| **License** | MIT |
-| **Version** | 1.0.0 |
+| **Test Framework** | Tích hợp sẵn (module assert của Node.js) |
+| **Giấy phép** | MIT |
+| **Phiên bản** | 1.0.0 |
 
 ---
 
-## 📜 License
+## 📜 Giấy phép
 
 MIT
 
 ---
 
-*Generated & tested on 2026-06-21 by BrainAI analysis pipeline.*
+*Được tạo & kiểm thử vào ngày 21/06/2026 bởi quy trình phân tích tự động BrainAI.*
