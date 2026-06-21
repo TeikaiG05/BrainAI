@@ -23,7 +23,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** BrainAI version stamped into every generated file. */
-const BRAINAI_VERSION = '1.0.0';
+let BRAINAI_VERSION = '1.0.0';
+try {
+  const pkg = require('../../package.json');
+  BRAINAI_VERSION = pkg.version || BRAINAI_VERSION;
+} catch (_err) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers

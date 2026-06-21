@@ -26,7 +26,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** BrainAI schema version stamped into every generated object. */
-const SCHEMA_VERSION = '1.0.0';
+let SCHEMA_VERSION = '1.0.0';
+try {
+  const pkg = require('../../package.json');
+  SCHEMA_VERSION = pkg.version || SCHEMA_VERSION;
+} catch (_err) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers

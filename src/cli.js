@@ -408,9 +408,12 @@ program
       } else {
         const defaultConfig = {
           output: '.brain',
-          formats: ['markdown', 'json'],
+          format: ['markdown', 'json'],
           ignore: [],
-          debounceMs: 300,
+          watch: {
+            debounce: 300,
+            persistent: true,
+          },
           verbose: false,
         };
 

@@ -173,7 +173,7 @@ function getDefaultConfig() {
  *   const config = loadConfig('/home/user/my-project');
  *   console.log(config.maxFileSize); // 1048576 (default, unless overridden)
  */
-function loadConfig(projectRoot) {
+function loadConfig(projectRoot, configPath) {
   if (!projectRoot || typeof projectRoot !== 'string') {
     throw new TypeError('projectRoot must be a non-empty string');
   }
@@ -181,23 +181,38 @@ function loadConfig(projectRoot) {
   const defaults = getDefaultConfig();
   let overrides = null;
 
-  // ── 1. Try .brainai.config.json ──────────────────────────────────────
-  const configFilePath = path.join(projectRoot, '.brainai.config.json');
-  overrides = readJsonFile(configFilePath);
+  // ── 1. Try explicit config path if provided ──────────────────────────
+  if (configPath) {
+    const resolvedPath = path.resolve(projectRoot, configPath);
+    overrides = readJsonFile(resolvedPath);
+  }
 
+  // ── 2. Try .brainai.config.json ──────────────────────────────────────
+  if (!overrides) {
+    const configFilePath = path.join(projectRoot, '.brainai.config.json');
+    overrides = readJsonFile(configFilePath);
+  }
+
+  // ── 3. Fallback to package.json "brainai" key ────────────────────────
+  if (!overrides) {
+    const packageJsonPath = path.join(projectRoot, 'package.json');
+    const packageJson = readJsonFile(packageJsonPath);
+
+    if (packageJson && packageJson.brainai && typeof packageJson.brainai === 'object') {
+      overrides = packageJson.brainai;
+    }
+  }
+
+  // ── 4. Return merged configuration ───────────────────────────────────
   if (overrides) {
-    return deepMerge(defaults, overrides);
+    const merged = deepMerge(defaults, overrides);
+    // In case the user specified formats (plural) instead of format (singular)
+    if (merged.formats && !merged.format) {
+      merged.format = merged.formats;
+    }
+    return merged;
   }
 
-  // ── 2. Fallback to package.json "brainai" key ────────────────────────
-  const packageJsonPath = path.join(projectRoot, 'package.json');
-  const packageJson = readJsonFile(packageJsonPath);
-
-  if (packageJson && packageJson.brainai && typeof packageJson.brainai === 'object') {
-    return deepMerge(defaults, packageJson.brainai);
-  }
-
-  // ── 3. Return pure defaults ──────────────────────────────────────────
   return defaults;
 }
 

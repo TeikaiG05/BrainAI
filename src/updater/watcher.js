@@ -161,7 +161,7 @@ function startWatcher(rootDir, config, onChangeCallback) {
   /**
    * Flush the accumulated change batch to the callback.
    */
-  function flushChanges() {
+  async function flushChanges() {
     if (pendingChanges.length === 0) return;
 
     const batch = pendingChanges.slice(); // shallow copy
@@ -176,7 +176,7 @@ function startWatcher(rootDir, config, onChangeCallback) {
     // process file-by-file (as specified in the API contract).
     for (const change of batch) {
       try {
-        onChangeCallback(change);
+        await onChangeCallback(change);
       } catch (err) {
         console.error(
           chalk.red(`[watcher] Callback error for ${change.path}: ${err.message}`)

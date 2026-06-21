@@ -627,14 +627,17 @@ async function parseDependencies(rootDir, fileList) {
 
   // ── Framework and project type detection ────────────────────────────────
 
+  const depNames = result.dependencies.map(d => d.name);
+  const filePaths = (fileList || []).map(f => f.path || f);
+
   try {
-    result.frameworks = detectFrameworks(result.dependencies, fileList);
+    result.frameworks = detectFrameworks(filePaths, depNames);
   } catch (_err) {
     result.frameworks = [];
   }
 
   try {
-    result.projectType = detectProjectType(result.frameworks, result.dependencies, fileList);
+    result.projectType = detectProjectType(filePaths, result.frameworks, {});
   } catch (_err) {
     result.projectType = 'Unknown';
   }

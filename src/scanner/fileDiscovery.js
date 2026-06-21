@@ -305,44 +305,75 @@ function isTestFile(relPath) {
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * Recursively walk `dir`, collecting files and directory paths while
- * respecting the compiled ignore patterns.
+ * Check whether a relative path is ignored, taking include override rules into account.
  *
- * @param   {string} dir          Absolute path of the directory to walk
- * @param   {string} rootDir      Absolute path of the project root
- * @param   {Array}  patterns     Compiled ignore patterns
- * @param   {Array}  fileList     Accumulator — discovered file descriptors
- * @param   {Array}  dirList      Accumulator — discovered directory rel-paths
- * @param   {number} maxFileSize  Skip files larger than this (bytes, 0 = no limit)
+ * @param   {string}  relPath          Forward-slash relative path from project root
+ * @param   {boolean} isDir            Whether the path refers to a directory
+ * @param   {Array}   ignorePatterns   Compiled ignore pattern array
+ * @param   {Array}   includePatterns  Compiled include pattern array
+ * @returns {boolean} `true` if the path should be ignored
  */
-function walkDirectory(dir, rootDir, patterns, fileList, dirList, maxFileSize) {
+function isPathIgnored(relPath, isDir, ignorePatterns, includePatterns) {
+  if (includePatterns && includePatterns.length > 0) {
+    if (isIgnored(relPath, isDir, includePatterns)) {
+      return false;
+    }
+  }
+  return isIgnored(relPath, isDir, ignorePatterns);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Recursive directory walker
+// ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Recursively walk `dir` asynchronously, collecting files and directory paths while
+ * respecting ignore patterns, include overrides, max files, and directory depth limit.
+ *
+ * @param   {string} dir              Absolute path of the directory to walk
+ * @param   {string} rootDir          Absolute path of the project root
+ * @param   {Array}  patterns         Compiled ignore patterns
+ * @param   {Array}  includePatterns  Compiled include patterns
+ * @param   {Array}  fileList         Accumulator — discovered file descriptors
+ * @param   {Array}  dirList          Accumulator — discovered directory rel-paths
+ * @param   {number} maxFileSize      Skip files larger than this (bytes, 0 = no limit)
+ * @param   {number} maxFiles         Max files limit
+ * @param   {number} maxDepth         Max depth to traverse
+ * @param   {number} currentDepth     Current recursion depth (starting at 0)
+ */
+async function walkDirectory(dir, rootDir, patterns, includePatterns, fileList, dirList, maxFileSize, maxFiles, maxDepth, currentDepth) {
+  if (fileList.length >= maxFiles) return;
+  if (currentDepth > maxDepth) return;
+
   let entries;
   try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
+    entries = await fs.promises.readdir(dir, { withFileTypes: true });
   } catch (err) {
     // Permission denied or similar — skip silently
     return;
   }
 
   for (const entry of entries) {
+    if (fileList.length >= maxFiles) break;
+
     const absolutePath = path.join(dir, entry.name);
     // Normalise to forward slashes for consistent pattern matching
     const relPath = path.relative(rootDir, absolutePath).replace(/\\/g, '/');
 
     if (entry.isDirectory()) {
       // Check ignore rules for directories
-      if (isIgnored(relPath, true, patterns)) continue;
+      if (isPathIgnored(relPath, true, patterns, includePatterns)) continue;
 
       dirList.push(relPath);
-      walkDirectory(absolutePath, rootDir, patterns, fileList, dirList, maxFileSize);
+      await walkDirectory(absolutePath, rootDir, patterns, includePatterns, fileList, dirList, maxFileSize, maxFiles, maxDepth, currentDepth + 1);
     } else if (entry.isFile()) {
       // Check ignore rules for files
-      if (isIgnored(relPath, false, patterns)) continue;
+      if (isPathIgnored(relPath, false, patterns, includePatterns)) continue;
 
-      // Stat the file for size
+      // Stat the file for size and mtime
       let stat;
       try {
-        stat = fs.statSync(absolutePath);
+        stat = await fs.promises.stat(absolutePath);
       } catch (_err) {
         continue;
       }
@@ -361,10 +392,10 @@ function walkDirectory(dir, rootDir, patterns, fileList, dirList, maxFileSize) {
         language: langInfo ? langInfo.name : 'Unknown',
         category: category || 'other',
         size: stat.size,
+        mtime: stat.mtimeMs,
         isTest: isTestFile(relPath),
       });
     }
-    // Symlinks and other entry types are intentionally skipped
   }
 }
 
@@ -379,6 +410,10 @@ function walkDirectory(dir, rootDir, patterns, fileList, dirList, maxFileSize) {
  * @param   {object}  [config] Optional configuration overrides
  * @param   {number}  [config.maxFileSize=0]        Max file size in bytes (0 = unlimited)
  * @param   {Array}   [config.extraIgnorePatterns]   Additional raw ignore patterns
+ * @param   {Array}   [config.ignore]                Additional ignore pattern array
+ * @param   {Array}   [config.include]               Include pattern array
+ * @param   {number}  [config.maxFiles=10000]        Max files to scan
+ * @param   {number}  [config.depth=Infinity]        Max folder depth to traverse
  * @returns {Promise<{
  *   files: Array<{
  *     path: string,
@@ -387,6 +422,7 @@ function walkDirectory(dir, rootDir, patterns, fileList, dirList, maxFileSize) {
  *     language: string,
  *     category: string,
  *     size: number,
+ *     mtime: number,
  *     isTest: boolean
  *   }>,
  *   directories: string[],
@@ -419,14 +455,29 @@ async function discoverFiles(rootDir, config) {
     const extra = config.extraIgnorePatterns.map((p) => p).join('\n');
     patterns.push(...parseIgnoreFile(extra));
   }
+  if (config.ignore && Array.isArray(config.ignore)) {
+    const extra = config.ignore.map((p) => p).join('\n');
+    patterns.push(...parseIgnoreFile(extra));
+  }
+
+  // Compile include patterns
+  const includePatterns = [];
+  if (config.include && Array.isArray(config.include)) {
+    const incl = config.include.map((p) => p).join('\n');
+    includePatterns.push(...parseIgnoreFile(incl));
+  }
 
   // Max file size threshold (default: no limit)
   const maxFileSize = config.maxFileSize || 0;
 
+  // Max files and max depth limits
+  const maxFiles = typeof config.maxFiles === 'number' ? config.maxFiles : 10000;
+  const maxDepth = typeof config.depth === 'number' ? config.depth : Infinity;
+
   // Walk the tree
   const fileList = [];
   const dirList = [];
-  walkDirectory(rootDir, rootDir, patterns, fileList, dirList, maxFileSize);
+  await walkDirectory(rootDir, rootDir, patterns, includePatterns, fileList, dirList, maxFileSize, maxFiles, maxDepth, 0);
 
   // ── Build aggregate statistics ──────────────────────────────────────────
 

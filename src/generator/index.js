@@ -24,6 +24,14 @@ const chalk = require('chalk');
 const { generateMarkdown } = require('./markdownGen');
 const { generateJSON } = require('./jsonGen');
 
+let packageVersion = '1.0.0';
+try {
+  const pkg = require('../../package.json');
+  packageVersion = pkg.version || packageVersion;
+} catch (_err) {
+  // fallback
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,6 +44,7 @@ const FILES = {
   markdown: 'brain.md',
   json: 'brain.json',
   snapshot: '.snapshot.json',
+  rawScan: '.raw_scan.json',
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -72,23 +81,37 @@ async function ensureBrainDir(brainDir) {
 function buildSnapshot(scanResult) {
   const fileHashes = {};
 
-  // Extract mtime/size from file tree entries (if the scanner provides them)
-  const entries = (scanResult && scanResult.fileTree) || [];
-  for (const entry of entries) {
-    const filePath = (entry.path || entry.filePath || '').replace(/\\/g, '/');
-    if (!filePath) continue;
+  // Prefer raw file data from scanner (contains mtime/size from stat)
+  const rawFiles = (scanResult && scanResult.files && scanResult.files.files) || [];
+  if (rawFiles.length > 0) {
+    for (const entry of rawFiles) {
+      const filePath = (entry.path || '').replace(/\\/g, '/');
+      if (!filePath) continue;
 
-    fileHashes[filePath] = {
-      mtime: entry.mtime || entry.modifiedAt || null,
-      size: entry.size || entry.fileSize || null,
-    };
+      fileHashes[filePath] = {
+        mtime: entry.mtime || null,
+        size: entry.size || null,
+      };
+    }
+  } else {
+    // Fallback to fileTree entries
+    const entries = (scanResult && scanResult.fileTree) || [];
+    for (const entry of entries) {
+      const filePath = (entry.path || entry.filePath || '').replace(/\\/g, '/');
+      if (!filePath) continue;
+
+      fileHashes[filePath] = {
+        mtime: entry.mtime || entry.modifiedAt || null,
+        size: entry.size || entry.fileSize || null,
+      };
+    }
   }
 
   return {
     generatedAt: new Date().toISOString(),
-    brainaiVersion: '1.0.0',
+    brainaiVersion: packageVersion,
     fileCount: Object.keys(fileHashes).length,
-    fileHashes,
+    files: fileHashes,
   };
 }
 
@@ -232,6 +255,23 @@ async function generate(scanResult, rootDir, config) {
       console.log(
         chalk.yellow('  ⚠') +
         chalk.white(` Failed to save snapshot: `) +
+        chalk.yellow(err.message)
+      );
+    }
+  }
+
+  // ── Save raw scan data ──────────────────────────────────────────────
+  try {
+    const rawScanContent = JSON.stringify(scanResult, null, 2);
+    const rawScanPath = path.join(brainDir, FILES.rawScan);
+
+    await fs.writeFile(rawScanPath, rawScanContent, 'utf-8');
+    result.rawScanPath = rawScanPath;
+  } catch (err) {
+    if (!silent) {
+      console.log(
+        chalk.yellow('  ⚠') +
+        chalk.white(` Failed to save raw scan data: `) +
         chalk.yellow(err.message)
       );
     }

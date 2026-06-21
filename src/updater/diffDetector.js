@@ -222,6 +222,11 @@ async function detectChanges(rootDir, fileList) {
 
   for (const p of gitChanges.added) {
     if (!addedSet.has(p) && !modifiedSet.has(p)) {
+      const currentMeta = currentMap.get(p);
+      const prevMeta = snapshotFiles[p];
+      if (currentMeta && prevMeta && currentMeta.mtime === prevMeta.mtime && currentMeta.size === prevMeta.size) {
+        continue;
+      }
       added.push(p);
       addedSet.add(p);
     }
@@ -229,6 +234,11 @@ async function detectChanges(rootDir, fileList) {
 
   for (const p of gitChanges.modified) {
     if (!modifiedSet.has(p) && !addedSet.has(p)) {
+      const currentMeta = currentMap.get(p);
+      const prevMeta = snapshotFiles[p];
+      if (currentMeta && prevMeta && currentMeta.mtime === prevMeta.mtime && currentMeta.size === prevMeta.size) {
+        continue;
+      }
       modified.push(p);
       modifiedSet.add(p);
     }

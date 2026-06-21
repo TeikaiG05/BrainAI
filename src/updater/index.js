@@ -24,6 +24,8 @@ const ora = require('ora');
 
 const { detectChanges, loadSnapshot } = require('./diffDetector');
 const { startWatcher } = require('./watcher');
+const { discoverFiles } = require('../scanner/fileDiscovery');
+const fs = require('fs');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -119,8 +121,18 @@ async function update(rootDir, config) {
 
   // Check if a snapshot exists to determine if we can do incremental
   const snapshot = await loadSnapshot(rootDir);
+  const rawScanPath = path.join(rootDir, '.brain', '.raw_scan.json');
+  let existingData = null;
 
-  if (!snapshot) {
+  if (snapshot) {
+    try {
+      existingData = JSON.parse(fs.readFileSync(rawScanPath, 'utf8'));
+    } catch (_err) {
+      // raw_scan.json not found or corrupt — will fallback to full scan
+    }
+  }
+
+  if (!snapshot || !existingData) {
     // No previous snapshot — fall back to full scan
     spinner.text = 'No previous snapshot found — performing full scan…';
 
@@ -139,35 +151,35 @@ async function update(rootDir, config) {
     if (generator) {
       const genSpinner = ora({ text: 'Generating brain files…', color: 'cyan' }).start();
       try {
-        await generator.generate(rootDir, config, scanResult);
+        await generator.generate(scanResult, rootDir, config);
         genSpinner.succeed(chalk.green('Brain files generated.'));
       } catch (err) {
         genSpinner.fail(chalk.red(`Generation failed: ${err.message}`));
       }
     }
 
+    const scannedFiles = scanResult ? (scanResult.fileTree || []) : [];
     return {
       hasChanges: true,
-      added: scanResult ? (scanResult.files || []).map((f) => f.path) : [],
+      added: scannedFiles.map((f) => f.path),
       modified: [],
       deleted: [],
-      totalChanges: scanResult ? (scanResult.files || []).length : 0,
+      totalChanges: scannedFiles.length,
       duration: Date.now() - startTime,
     };
   }
 
   // ------ 2. Incremental change detection ----------------------------------
-  // Run the scanner to get a fresh file list for comparison
-  let fileList = [];
+  // Discover files (fast — only walks directory and stats files, doesn't parse content)
+  let filesResult;
   try {
-    scanResult = await scanner.scan(rootDir, config);
-    fileList = (scanResult && scanResult.files) || [];
+    filesResult = await discoverFiles(rootDir, config);
   } catch (err) {
-    spinner.fail(chalk.red(`Scan failed: ${err.message}`));
+    spinner.fail(chalk.red(`File discovery failed: ${err.message}`));
     throw err;
   }
 
-  const diff = await detectChanges(rootDir, fileList);
+  const diff = await detectChanges(rootDir, filesResult.files);
 
   if (!diff.hasChanges) {
     spinner.succeed(chalk.green('No changes detected — brain is up to date.'));
@@ -201,13 +213,21 @@ async function update(rootDir, config) {
     }
   }
 
-  // ------ 4. Regenerate brain files ----------------------------------------
+  // ------ 4. Incremental Scan & Regenerate brain files ----------------------
+  const changedFiles = [...diff.added, ...diff.modified];
+  try {
+    scanResult = await scanner.scanIncremental(rootDir, changedFiles, config, existingData);
+  } catch (err) {
+    console.error(chalk.red(`Incremental scan failed: ${err.message}`));
+    throw err;
+  }
+
   const generator = requireGenerator();
 
   if (generator) {
     const genSpinner = ora({ text: 'Regenerating brain files…', color: 'cyan' }).start();
     try {
-      await generator.generate(rootDir, config, scanResult);
+      await generator.generate(scanResult, rootDir, config);
       genSpinner.succeed(chalk.green('Brain files regenerated.'));
     } catch (err) {
       genSpinner.fail(chalk.red(`Regeneration failed: ${err.message}`));
@@ -293,7 +313,7 @@ async function watch(rootDir, config) {
       if (updateQueued) {
         updateQueued = false;
         // Small delay to let the file system settle
-        setTimeout(() => handleChange(_change), 500);
+        setTimeout(() => handleChange({ type: 'change', path: '' }), 500);
       }
     }
   }
@@ -302,7 +322,7 @@ async function watch(rootDir, config) {
   const watcher = startWatcher(rootDir, config, handleChange);
 
   // Graceful shutdown on SIGINT (Ctrl+C)
-  process.on('SIGINT', () => {
+  process.once('SIGINT', () => {
     console.log(chalk.yellow('\n\n🛑 Stopping watcher…'));
     watcher.close().then(() => {
       console.log(chalk.green('Watcher stopped. Goodbye! 👋'));

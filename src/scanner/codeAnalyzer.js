@@ -195,9 +195,9 @@ const COMMENT_STYLES = {
   },
   'hash': {
     singleLine: /^\s*#/,
-    blockStart: /^"""/,
-    blockEnd: /^"""/,
-    docBlockStart: /^"""/,
+    blockStart: /^\s*(?:"""|''')/,
+    blockEnd: /(?:"""|''')/,
+    docBlockStart: /^\s*(?:"""|''')/,
   },
   'html': {
     singleLine: null,
@@ -815,6 +815,21 @@ async function analyzeFile(filePath, rootDir, languageConfig) {
 
   // Read file content
   const content = await fs.promises.readFile(absolutePath, 'utf-8');
+
+  // Binary file check
+  if (content.includes('\u0000')) {
+    return {
+      filePath: relPath,
+      language,
+      linesOfCode: 0,
+      linesTotal: 0,
+      fileDescription: 'Binary file skipped',
+      imports: [],
+      exports: [],
+      functions: [],
+      classes: [],
+    };
+  }
 
   // Resolve patterns: user-supplied config > built-in defaults
   const patterns = languageConfig || DEFAULT_PATTERNS[language] || DEFAULT_PATTERNS.JavaScript;

@@ -325,10 +325,111 @@ module.exports = { calculateSum, HelperService };
     };
 
     const json = generateJSON(mockScanResult);
-    assert.strictEqual(json.version, '1.0.0');
+    let packageVersion = '1.0.0';
+    try {
+      const pkg = require('../package.json');
+      packageVersion = pkg.version || packageVersion;
+    } catch (_err) {}
+    assert.strictEqual(json.version, packageVersion);
     assert.strictEqual(json.project.name, 'test-app');
     assert.strictEqual(json.stats.totalLOC, 500);
     assert.strictEqual(json.fileTree[0].path, 'src/app.js');
+  });
+
+  // =========================================================================
+  // 8. Updater and Change Detection Tests
+  // =========================================================================
+  console.log('\n--- Updater & Change Detection ---');
+  
+  const { detectChanges } = require('../src/updater/diffDetector');
+  
+  await it('should correctly detect no changes when files match snapshot', async () => {
+    const tempDir = path.join(__dirname, 'temp_test_updater');
+    if (fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(tempDir, { recursive: true });
+    
+    // Initialize git to stop git diff searching parent directory
+    try {
+      const { execSync } = require('child_process');
+      execSync('git init', { cwd: tempDir, stdio: 'ignore' });
+    } catch (_e) {}
+
+    const brainDir = path.join(tempDir, '.brain');
+    fs.mkdirSync(brainDir, { recursive: true });
+    
+    const snapshotPath = path.join(brainDir, '.snapshot.json');
+    const mockSnapshot = {
+      generatedAt: new Date().toISOString(),
+      brainaiVersion: '1.0.0',
+      files: {
+        'file1.js': { mtime: 1000, size: 100 }
+      }
+    };
+    
+    fs.writeFileSync(snapshotPath, JSON.stringify(mockSnapshot, null, 2), 'utf-8');
+    
+    try {
+      const fileList = [
+        { path: 'file1.js', mtime: 1000, size: 100 }
+      ];
+      
+      const diff = await detectChanges(tempDir, fileList);
+      assert.strictEqual(diff.hasChanges, false);
+      assert.strictEqual(diff.totalChanges, 0);
+    } finally {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  await it('should detect added, modified, and deleted files correctly', async () => {
+    const tempDir = path.join(__dirname, 'temp_test_updater_diff');
+    if (fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(tempDir, { recursive: true });
+    
+    // Initialize git to stop git diff searching parent directory
+    try {
+      const { execSync } = require('child_process');
+      execSync('git init', { cwd: tempDir, stdio: 'ignore' });
+    } catch (_e) {}
+
+    const brainDir = path.join(tempDir, '.brain');
+    fs.mkdirSync(brainDir, { recursive: true });
+    
+    const snapshotPath = path.join(brainDir, '.snapshot.json');
+    const mockSnapshot = {
+      generatedAt: new Date().toISOString(),
+      brainaiVersion: '1.0.0',
+      files: {
+        'modified.js': { mtime: 1000, size: 100 },
+        'deleted.js': { mtime: 1000, size: 100 }
+      }
+    };
+    
+    fs.writeFileSync(snapshotPath, JSON.stringify(mockSnapshot, null, 2), 'utf-8');
+    
+    try {
+      const fileList = [
+        { path: 'modified.js', mtime: 2000, size: 100 },
+        { path: 'added.js', mtime: 1000, size: 50 }
+      ];
+      
+      const diff = await detectChanges(tempDir, fileList);
+      assert.strictEqual(diff.hasChanges, true);
+      assert.strictEqual(diff.added.includes('added.js'), true);
+      assert.strictEqual(diff.modified.includes('modified.js'), true);
+      assert.strictEqual(diff.deleted.includes('deleted.js'), true);
+      assert.strictEqual(diff.totalChanges, 3);
+    } finally {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
   });
 
   // =========================================================================
