@@ -1,0 +1,80 @@
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+.tox/
+
+# Build outputs
+dist/
+build/
+out/
+target/
+bin/Debug/
+bin/Release/
+obj/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Version control
+.git/
+.svn/
+.hg/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# BrainAI output
+.brain/
+
+# Package manager locks (large files, not useful for AI)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+Pipfile.lock
+composer.lock
+Cargo.lock
+Gemfile.lock
+
+# Minified / generated
+*.min.js
+*.min.css
+*.map
+*.bundle.js
+
+# Media & binary
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+*.svg
+*.mp4
+*.mp3
+*.woff
+*.woff2
+*.ttf
+*.eot
+*.pdf
+*.zip
+*.tar.gz
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.*

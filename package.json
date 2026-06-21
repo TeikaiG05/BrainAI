@@ -1,0 +1,39 @@
+{
+  "name": "brainai",
+  "version": "1.0.0",
+  "description": "🧠 BrainAI — The AI Brain for your codebase. Helps AI assistants understand your project instantly without scanning every file.",
+  "main": "src/index.js",
+  "bin": {
+    "brainai": "./bin/brainai.js"
+  },
+  "scripts": {
+    "start": "node bin/brainai.js",
+    "test": "node test/test-all.js",
+    "scan": "node bin/brainai.js scan",
+    "watch": "node bin/brainai.js watch"
+  },
+  "keywords": [
+    "ai",
+    "brain",
+    "codebase",
+    "analyzer",
+    "copilot",
+    "codex",
+    "claude",
+    "gemini",
+    "context",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "chokidar": "^3.6.0",
+    "commander": "^12.1.0",
+    "glob": "^10.4.5",
+    "ora": "^5.4.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
